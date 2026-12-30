@@ -7,12 +7,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.13' }
-      - run: unzip -o proyecto.zip -d src && GITHUB_RUN_NUMBER=$(($(date +%s)/60)) gradle -p src assembleRelease bundleRelease
-      - run: cp src/app/build/outputs/apk/release/app-release.apk MisFinanzas.apk && cp src/app/build/outputs/bundle/release/app-release.aab MisFinanzas.aab
-      - run: TAG=v$(date +%Y.%m.%d-%H%M%S); gh release create $TAG MisFinanzas.apk MisFinanzas.aab --title "Mis Finanzas $TAG" --notes "APK"
+      - name: Compilar el zip subido mas reciente
+        run: |
+          while IFS= read -r f || [ -n "$f" ]; do
+            if [ -f "$f" ]; then ZIP="$f"; break; fi
+          done < <(git -c core.quotePath=false log --format= --name-only --diff-filter=AMR -- '*.zip')
+          echo "Compilando: $ZIP"
+          unzip -o "$ZIP" -d src
+          echo "VER=$(grep -oP "versionName '\K[^']+" src/app/build.gradle)" >> "$GITHUB_ENV"
+          GITHUB_RUN_NUMBER=$(($(date +%s)/60)) gradle -p src assembleRelease bundleRelease
+      - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          cp src/app/build/outputs/apk/release/app-release.apk MisFinanzas.apk
+          cp src/app/build/outputs/bundle/release/app-release.aab MisFinanzas.aab
+          gh release create "v$VER-$(date +%Y%m%d-%H%M%S)" MisFinanzas.apk MisFinanzas.aab --title "Versión $VER" --notes "APK y AAB"
