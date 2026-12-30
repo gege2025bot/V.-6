@@ -11,8 +11,8 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.13' }
-      - run: unzip -o proyecto.zip -d src && gradle -p src assembleRelease bundleRelease
+      - run: unzip -o proyecto.zip -d src && GITHUB_RUN_NUMBER=$(($(date +%s)/60)) gradle -p src assembleRelease bundleRelease
       - run: cp src/app/build/outputs/apk/release/app-release.apk MisFinanzas.apk && cp src/app/build/outputs/bundle/release/app-release.aab MisFinanzas.aab
-      - run: gh release create v$GITHUB_RUN_NUMBER MisFinanzas.apk MisFinanzas.aab --title "Mis Finanzas $GITHUB_RUN_NUMBER" --notes "APK"
+      - run: TAG=v$(date +%Y.%m.%d-%H%M%S); gh release create $TAG MisFinanzas.apk MisFinanzas.aab --title "Mis Finanzas $TAG" --notes "APK"
         env:
           GH_TOKEN: ${{ github.token }}
