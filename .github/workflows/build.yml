@@ -19,12 +19,13 @@ jobs:
           done < <(git -c core.quotePath=false log --format= --name-only --diff-filter=AMR -- '*.zip')
           echo "Compilando: $ZIP"
           unzip -o "$ZIP" -d src
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
           echo "VER=$(grep -oP "versionName '\K[^']+" src/app/build.gradle)" >> "$GITHUB_ENV"
           GITHUB_RUN_NUMBER=$(($(date +%s)/60)) gradle -p src assembleRelease bundleRelease
       - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp src/app/build/outputs/apk/release/app-release.apk MisFinanzas.apk
-          cp src/app/build/outputs/bundle/release/app-release.aab MisFinanzas.aab
-          gh release create "v$VER-$(date +%Y%m%d-%H%M%S)" MisFinanzas.apk MisFinanzas.aab --title "Versión $VER" --notes "APK y AAB"
+          cp src/app/build/outputs/apk/release/app-release.apk "MisFinanzaap-$VER.apk"
+          cp src/app/build/outputs/bundle/release/app-release.aab "MisFinanzaap-$VER.aab"
+          gh release create "v$VER-$(date +%Y%m%d-%H%M%S)" "MisFinanzaap-$VER.apk" "MisFinanzaap-$VER.aab" --title "Versión $VER" --notes "Compilado desde $ZIP"
